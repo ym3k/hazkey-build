@@ -16,11 +16,15 @@ pkgdesc="Japanese input method for fcitx5, powered by azooKey engine -- Hazkey C
 arch=('x86_64')
 url="https://github.com/presire/hazkey-community"
 license=('MIT')
-depends=('fcitx5>=5.0.4' 'qt6-base' 'libprotobuf-lite.so')
+depends=('fcitx5>=5.0.4' 'qt6-base')
 optdepends=('vulkan-icd-loader: Zenzai Vulkan Backend')
 makedepends=('cmake' 'ninja' 'swift-language' 'vulkan-headers' 'shaderc' 'spirv-headers' 'git')
-# See ../pkg/PKGBUILD for why this is `.so`-suffixed (so makepkg pins the
-# exact protobuf ABI version) rather than a plain `protobuf` dependency.
+# protobufはシステムパッケージに依存させない: ../Dockerfileが/opt/protobuf-static
+# へ静的ビルド済みのものを用意しており、build()でそれを指すよう変数を渡す。
+# これにより、makepkgがlibprotobuf-lite.so=<version>のように正確なsoname
+# バージョンを依存関係へ自動で埋め込む問題 (Dockerイメージのprotobufがホストの
+# `pacman -Syu`に追従していないとインストールできなくなる、過去に複数回発生)
+# が、このクラスごと無くなる。
 # !debug: skip generating the separate fcitx5-hazkey-community-debug package
 # (not used for local dev builds, and it roughly doubles makepkg's run time).
 options=('!debug')
@@ -40,7 +44,16 @@ build() {
 
     # ENABLE_FCITX5=ON / ENABLE_IBUS=OFF are already the defaults: fcitx5
     # only, per the user's request.
-    cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -G Ninja ..
+    # Protobuf_*変数で、find_package(Protobuf)を../Dockerfileが静的ビルドした
+    # /opt/protobuf-staticへ向ける (hazkey-community自体のCMakeLists.txtは
+    # 無改変のまま)。PKG_CONFIG_PATHはpkg_check_modules(protobuf-lite)向け。
+    PKG_CONFIG_PATH=/opt/protobuf-static/lib/pkgconfig \
+        cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -G Ninja \
+            -DProtobuf_INCLUDE_DIR=/opt/protobuf-static/include \
+            -DProtobuf_LIBRARY=/opt/protobuf-static/lib/libprotobuf.a \
+            -DProtobuf_LITE_LIBRARY=/opt/protobuf-static/lib/libprotobuf-lite.a \
+            -DProtobuf_PROTOC_EXECUTABLE=/opt/protobuf-static/bin/protoc \
+            ..
     ninja
 }
 

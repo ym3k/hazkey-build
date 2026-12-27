@@ -1,6 +1,3 @@
-# hazkey/ and hazkey-community/ are their own separate git repositories
-hazkey/
-hazkey-community/
 # build artifacts
 packages/
 pkg/pkg/
