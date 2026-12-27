@@ -8,7 +8,7 @@ pkgdesc="Japanese input method for fcitx5, powered by azooKey engine (local dev 
 arch=('x86_64')
 url="https://hazkey.hiira.dev/"
 license=('MIT')
-depends=('fcitx5>=5.0.4' 'qt6-base' 'libprotobuf-lite.so')
+depends=('fcitx5>=5.0.4' 'qt6-base')
 optdepends=('vulkan-icd-loader: Zenzai Vulkan Backend')
 makedepends=('cmake' 'ninja' 'swift-language' 'vulkan-headers' 'shaderc' 'git')
 provides=('hazkey-server' 'hazkey-settings')
@@ -16,15 +16,12 @@ conflicts=('hazkey-server' 'hazkey-settings')
 # !debug: skip generating the separate fcitx5-hazkey-debug package (not used
 # for local dev builds, and it roughly doubles makepkg's run time).
 options=('!debug')
-# Keep this as a `.so`-suffixed dependency so makepkg's soname scan pins the
-# exact protobuf ABI version this package was actually linked against at
-# build time (e.g. `=37.0.0-64`). Dropping that pin (tried once, reverted)
-# just means pacman stops warning about the real problem it's catching: if
-# the build container's protobuf doesn't match what's installed on the host,
-# this package links against a `.so` version the host doesn't have, and
-# fcitx5 silently fails to load the addon. Fix the actual version skew
-# (rebuild in a container matching the host's protobuf, or upgrade the
-# host's protobuf to match) rather than hiding the mismatch.
+# protobufはシステムパッケージに依存させない: ../Dockerfileが/opt/protobuf-static
+# へ静的ビルド済みのものを用意しており、build()でそれを指すよう変数を渡す。
+# 以前は動的リンクして`.so`サフィックス付きの依存で正確なsonameバージョンを
+# ピン留めしていたが (ビルドコンテナとホストのprotobufが食い違うと壊れる問題
+# への対処として)、静的ベンダリングへ切り替えたことでこの問題のクラスごと
+# 無くなった。
 source=()
 sha256sums=()
 
@@ -39,7 +36,15 @@ build() {
     cd "$srcdir/hazkey"
     mkdir -p build && cd build
 
-    cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -G Ninja ..
+    # Protobuf_*変数で、find_package(Protobuf)を../Dockerfileが静的ビルドした
+    # /opt/protobuf-staticへ向ける (hazkey自体のCMakeLists.txtは無改変のまま)。
+    PKG_CONFIG_PATH=/opt/protobuf-static/lib/pkgconfig \
+        cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -G Ninja \
+            -DProtobuf_INCLUDE_DIR=/opt/protobuf-static/include \
+            -DProtobuf_LIBRARY=/opt/protobuf-static/lib/libprotobuf.a \
+            -DProtobuf_LITE_LIBRARY=/opt/protobuf-static/lib/libprotobuf-lite.a \
+            -DProtobuf_PROTOC_EXECUTABLE=/opt/protobuf-static/bin/protoc \
+            ..
     ninja
 }
 
