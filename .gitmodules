@@ -1,0 +1,6 @@
+[submodule "hazkey"]
+	path = hazkey
+	url = git@github.com:ym3k/hazkey.git
+[submodule "hazkey-community"]
+	path = hazkey-community
+	url = git@github.com:ym3k/hazkey-community.git

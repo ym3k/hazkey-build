@@ -1,0 +1,52 @@
+# Adapted from ../pkg/PKGBUILD (the local-dev-build PKGBUILD for the upstream
+# fcitx5-hazkey AUR package) for presire/hazkey-community
+# (https://github.com/presire/hazkey-community), built per docs/build.md.
+# Builds the HAZKEY/hazkey-community/ checkout bind-mounted at
+# /hazkey-community-src (see ../compose.yaml's community-pkgbuild service)
+# instead of downloading a tagged release.
+#
+# hazkey-community installs under its own names (hazkey-community-server,
+# hazkey-community-settings, addon id "hazkey-community", ...) specifically so
+# it coexists with the upstream fcitx5-hazkey package -- no provides/conflicts
+# needed against it.
+pkgname=fcitx5-hazkey-community
+pkgver=0.2.53_625967b
+pkgrel=1
+pkgdesc="Japanese input method for fcitx5, powered by azooKey engine -- Hazkey Community fork (local dev build)"
+arch=('x86_64')
+url="https://github.com/presire/hazkey-community"
+license=('MIT')
+depends=('fcitx5>=5.0.4' 'qt6-base' 'libprotobuf-lite.so')
+optdepends=('vulkan-icd-loader: Zenzai Vulkan Backend')
+makedepends=('cmake' 'ninja' 'swift-language' 'vulkan-headers' 'shaderc' 'spirv-headers' 'git')
+# See ../pkg/PKGBUILD for why this is `.so`-suffixed (so makepkg pins the
+# exact protobuf ABI version) rather than a plain `protobuf` dependency.
+# !debug: skip generating the separate fcitx5-hazkey-community-debug package
+# (not used for local dev builds, and it roughly doubles makepkg's run time).
+options=('!debug')
+source=()
+sha256sums=()
+
+prepare() {
+    rm -rf "$srcdir/hazkey-community"
+    cp -a /hazkey-community-src "$srcdir/hazkey-community"
+    # drop any stale out-of-source build dir left over on the host checkout
+    rm -rf "$srcdir/hazkey-community/build"
+}
+
+build() {
+    cd "$srcdir/hazkey-community"
+    mkdir -p build && cd build
+
+    # ENABLE_FCITX5=ON / ENABLE_IBUS=OFF are already the defaults: fcitx5
+    # only, per the user's request.
+    cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -G Ninja ..
+    ninja
+}
+
+package() {
+    cd "$srcdir/hazkey-community/build"
+    DESTDIR="$pkgdir" ninja install
+
+    install -Dm644 "$srcdir/hazkey-community/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

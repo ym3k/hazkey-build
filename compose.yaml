@@ -1,0 +1,44 @@
+services:
+  dev:
+    build:
+      context: .
+      args:
+        BUILD_UID: "1000"
+    image: hazkey-dev
+    user: "1000"
+    working_dir: /workspace
+    volumes:
+      - ./hazkey:/workspace
+    tty: true
+
+  pkgbuild:
+    image: hazkey-dev
+    user: "1000"
+    working_dir: /pkgbuild
+    environment:
+      - PKGDEST=/packages
+    volumes:
+      - ./pkg:/pkgbuild
+      - ./packages:/packages
+      - ./hazkey:/hazkey-src:ro
+    tty: true
+
+  community-dev:
+    image: hazkey-dev
+    user: "1000"
+    working_dir: /workspace
+    volumes:
+      - ./hazkey-community:/workspace
+    tty: true
+
+  community-pkgbuild:
+    image: hazkey-dev
+    user: "1000"
+    working_dir: /pkgbuild
+    environment:
+      - PKGDEST=/packages
+    volumes:
+      - ./pkg-community:/pkgbuild
+      - ./packages:/packages
+      - ./hazkey-community:/hazkey-community-src:ro
+    tty: true

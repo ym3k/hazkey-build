@@ -1,0 +1,51 @@
+# Based on the fcitx5-hazkey AUR PKGBUILD (aur.archlinux.org/packages/fcitx5-hazkey),
+# adapted for a local dev build: instead of downloading a tagged release, it builds
+# the HAZKEY/hazkey/ checkout bind-mounted at /hazkey-src (see ../compose.yaml).
+pkgname=fcitx5-hazkey
+pkgver=0.2.1_23c78b1
+pkgrel=1
+pkgdesc="Japanese input method for fcitx5, powered by azooKey engine (local dev build)"
+arch=('x86_64')
+url="https://hazkey.hiira.dev/"
+license=('MIT')
+depends=('fcitx5>=5.0.4' 'qt6-base' 'libprotobuf-lite.so')
+optdepends=('vulkan-icd-loader: Zenzai Vulkan Backend')
+makedepends=('cmake' 'ninja' 'swift-language' 'vulkan-headers' 'shaderc' 'git')
+provides=('hazkey-server' 'hazkey-settings')
+conflicts=('hazkey-server' 'hazkey-settings')
+# !debug: skip generating the separate fcitx5-hazkey-debug package (not used
+# for local dev builds, and it roughly doubles makepkg's run time).
+options=('!debug')
+# Keep this as a `.so`-suffixed dependency so makepkg's soname scan pins the
+# exact protobuf ABI version this package was actually linked against at
+# build time (e.g. `=37.0.0-64`). Dropping that pin (tried once, reverted)
+# just means pacman stops warning about the real problem it's catching: if
+# the build container's protobuf doesn't match what's installed on the host,
+# this package links against a `.so` version the host doesn't have, and
+# fcitx5 silently fails to load the addon. Fix the actual version skew
+# (rebuild in a container matching the host's protobuf, or upgrade the
+# host's protobuf to match) rather than hiding the mismatch.
+source=()
+sha256sums=()
+
+prepare() {
+    rm -rf "$srcdir/hazkey"
+    cp -a /hazkey-src "$srcdir/hazkey"
+    # drop any stale out-of-source build dir left over on the host checkout
+    rm -rf "$srcdir/hazkey/build"
+}
+
+build() {
+    cd "$srcdir/hazkey"
+    mkdir -p build && cd build
+
+    cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -G Ninja ..
+    ninja
+}
+
+package() {
+    cd "$srcdir/hazkey/build"
+    DESTDIR="$pkgdir" ninja install
+
+    install -Dm644 "$srcdir/hazkey/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
