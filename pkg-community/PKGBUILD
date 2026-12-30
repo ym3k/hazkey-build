@@ -10,7 +10,7 @@
 # it coexists with the upstream fcitx5-hazkey package -- no provides/conflicts
 # needed against it.
 pkgname=fcitx5-hazkey-community
-pkgver=0.2.53_625967b
+pkgver=0.2.55_00f948c
 pkgrel=1
 pkgdesc="Japanese input method for fcitx5, powered by azooKey engine -- Hazkey Community fork (local dev build)"
 arch=('x86_64')
