@@ -74,13 +74,6 @@ RUN useradd -m -u ${BUILD_UID} -G wheel builder \
 USER builder
 WORKDIR /home/builder
 
-# TEMPORARY diagnostic for a swift-bin extraction failure seen on another
-# machine -- remove once the root cause is found.
-RUN echo "--- /usr/lib/swift diagnostic ---" \
-    && (ls -la /usr/lib/ | grep -i swift || echo "(no /usr/lib/swift* entry)") \
-    && (stat /usr/lib/swift 2>&1 || true) \
-    && (file /usr/lib/swift 2>&1 || true)
-
 # Swift >= 6.1 is required, but Arch's official `swift-language` AUR package only
 # builds Swift 5.10 from source. swift-bin repackages the official swift.org
 # toolchain for Arch instead, so use that to satisfy the version requirement.
