@@ -1,16 +1,16 @@
 # Adapted from ../pkg/PKGBUILD (the local-dev-build PKGBUILD for the upstream
 # fcitx5-hazkey AUR package) for presire/hazkey-community
 # (https://github.com/presire/hazkey-community), built per docs/build.md.
-# Builds the source tree that ../build.sh assembles from hazkey-community's
-# branches, bind-mounted at /hazkey-community-src (see ../compose.yaml's
-# community-pkgbuild service), instead of downloading a tagged release.
+# Builds the HAZKEY/hazkey-community/ checkout bind-mounted at
+# /hazkey-community-src (see ../compose.yaml's community-pkgbuild service)
+# instead of downloading a tagged release.
 #
 # hazkey-community installs under its own names (hazkey-community-server,
 # hazkey-community-settings, addon id "hazkey-community", ...) specifically so
 # it coexists with the upstream fcitx5-hazkey package -- no provides/conflicts
 # needed against it.
 pkgname=fcitx5-hazkey-community
-# ../build.shが、構成名とコミットを含むバージョンを渡す
+# ../build.shが、ブランチ名とコミットを含むバージョンを渡す
 pkgver=${HAZKEY_PKGVER:-0.2.55_local}
 pkgrel=1
 pkgdesc="Japanese input method for fcitx5, powered by azooKey engine -- Hazkey Community fork (local dev build)"
@@ -19,7 +19,7 @@ url="https://github.com/presire/hazkey-community"
 license=('MIT')
 depends=('fcitx5>=5.0.4' 'qt6-base')
 optdepends=('vulkan-icd-loader: Zenzai Vulkan Backend')
-if [[ $pkgver == *_emacs_* ]]; then
+if [[ -e /hazkey-community-src/emacs/hazkey.el ]]; then
     optdepends+=('emacs>=29.1: native Emacs client (hazkey.el)')
 fi
 makedepends=('cmake' 'ninja' 'swift-language' 'vulkan-headers' 'shaderc' 'spirv-headers' 'git')

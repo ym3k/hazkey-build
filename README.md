@@ -17,8 +17,7 @@ Arch Linux container; built packages land in `packages/` on the host.
   `fcitx5-hazkey-community` (installs under separate names so both can
   coexist on the same system).
 - `packages/` -- build output (`.pkg.tar.zst`), gitignored.
-- `build.sh` -- builds the package for the variant you choose.
-- `.build/` -- source trees assembled by `build.sh`, gitignored.
+- `build.sh` -- convenience wrapper around the Docker build pipeline.
 
 ## Prerequisites
 
@@ -29,28 +28,33 @@ Arch Linux container; built packages land in `packages/` on the host.
 ## Building a package
 
 ```
-./build.sh community               # community fork
-./build.sh community-emacs         # the above + Emacs client
-./build.sh community-emacs-direct  # the above + fcitx5 Direct Input
-./build.sh hazkey                  # original (fcitx5-hazkey)
-./build.sh --rebuild-image community-emacs   # also rebuild the Docker image first
+./build.sh community                   # community fork
+./build.sh hazkey                      # original (fcitx5-hazkey)
+./build.sh --rebuild-image community   # also rebuild the Docker image first
 ```
 
-| Variant | Branches combined | For |
-|:---|:---|:---|
-| `community` | `main` | no additions |
-| `community-emacs` | `feature/emacs-client` | WSL and others that can't send Muhenkan |
-| `community-emacs-direct` | `feature/emacs-client` + `direct-input-mode-icon` | native Linux |
+This builds what is checked out in the submodule, including uncommitted
+changes. Choose the community fork's features by switching branches in
+`hazkey-community/`:
 
-The result doesn't depend on what is checked out in `hazkey-community/`, and
-the branches are combined only in the assembled source, so no merge is left in
-the repository.
+| Branch | Emacs client | fcitx5 Direct Input | For |
+|:---|:---:|:---:|:---|
+| `main` | - | - | no additions |
+| `feature/emacs-client` | yes | - | WSL and others that can't send Muhenkan |
+| `direct-input-mode-icon` | yes | yes | native Linux |
 
-- `--fetch`: fetch `origin` first.
-- `--dirty`: include uncommitted changes to the checked-out branch.
+```
+git -C hazkey-community switch direct-input-mode-icon
+git -C hazkey-community pull
+git -C hazkey-community submodule update --init --recursive
+./build.sh community
+```
 
-The three community variants use the same package name, so `pacman -U` switches between them.
-`pacman -Q fcitx5-hazkey-community` shows which one is installed.
+All branches use the same package name, so `pacman -U` switches between them.
+`pacman -Q fcitx5-hazkey-community` shows the branch and commit installed.
+
+Change the Emacs client on `feature/emacs-client`, then merge that into
+`direct-input-mode-icon`.
 
 Resulting packages appear under `packages/`. Install them yourself, e.g.:
 

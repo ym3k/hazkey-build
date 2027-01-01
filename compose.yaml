@@ -41,6 +41,5 @@ services:
     volumes:
       - ./pkg-community:/pkgbuild
       - ./packages:/packages
-      # build.shが、組み立てたソース (.build/<構成>) を指定する
-      - ${HAZKEY_COMMUNITY_SRC:-./hazkey-community}:/hazkey-community-src:ro
+      - ./hazkey-community:/hazkey-community-src:ro
     tty: true

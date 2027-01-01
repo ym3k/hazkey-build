@@ -16,8 +16,7 @@
 - `pkg-community/PKGBUILD` -- `hazkey-community/`を`fcitx5-hazkey-community`
   としてパッケージ化する(両方が共存できるよう別名でインストールされる)。
 - `packages/` -- ビルド成果物(`.pkg.tar.zst`)。gitignore対象。
-- `build.sh` -- ビルドする構成を選んでパッケージを作るスクリプト。
-- `.build/` -- `build.sh`が組み立てたソース。gitignore対象。
+- `build.sh` -- Dockerビルドパイプラインのラッパースクリプト。
 
 ## 前提条件
 
@@ -28,27 +27,32 @@
 ## パッケージのビルド
 
 ```
-./build.sh community               # コミュニティ版
-./build.sh community-emacs         # 上記 + Emacsクライアント
-./build.sh community-emacs-direct  # 上記 + fcitx5のDirect入力
-./build.sh hazkey                  # 本家版 (fcitx5-hazkey)
-./build.sh --rebuild-image community-emacs   # Dockerイメージも先に作り直す
+./build.sh community                   # コミュニティ版
+./build.sh hazkey                      # 本家版 (fcitx5-hazkey)
+./build.sh --rebuild-image community   # Dockerイメージも先に作り直す
 ```
 
-| 構成 | 合わせるブランチ | 用途 |
-|:---|:---|:---|
-| `community` | `main` | 追加機能なし |
-| `community-emacs` | `feature/emacs-client` | WSLなど、無変換キーを送れない環境 |
-| `community-emacs-direct` | `feature/emacs-client` + `direct-input-mode-icon` | Linux実機 |
+ビルドされるのは、各submoduleで今チェックアウトしている内容 (未コミットの変更を含む)。
+コミュニティ版の機能は、`hazkey-community/`のブランチで切り替える。
 
-`hazkey-community/`でどのブランチをチェックアウトしていても、結果は同じになる。
-ブランチはビルド用のソースの中だけで合わせるため、リポジトリにマージは残らない。
+| ブランチ | Emacs拡張 | fcitx5のDirect入力 | 用途 |
+|:---|:---:|:---:|:---|
+| `main` | - | - | 追加機能なし |
+| `feature/emacs-client` | あり | - | WSLなど、無変換キーを送れない環境 |
+| `direct-input-mode-icon` | あり | あり | Linux実機 |
 
-- `--fetch`: 先に`origin`の最新を取得する。
-- `--dirty`: チェックアウト中のブランチの、未コミットの変更も含める。
+```
+git -C hazkey-community switch direct-input-mode-icon
+git -C hazkey-community pull
+git -C hazkey-community submodule update --init --recursive
+./build.sh community
+```
 
-コミュニティ版の3つの構成は同じパッケージ名なので、`pacman -U`でそのまま入れ替えられる。
-今入っている構成は、`pacman -Q fcitx5-hazkey-community`のバージョンで分かる。
+どのブランチも同じパッケージ名なので、`pacman -U`でそのまま入れ替えられる。
+今入っているものは、`pacman -Q fcitx5-hazkey-community`のバージョン
+(ブランチ名とコミットを含む) で分かる。
+
+Emacs拡張は`feature/emacs-client`で直し、`direct-input-mode-icon`へマージする。
 
 成果物は`packages/`以下に生成される。インストールは自分で行うこと:
 
