@@ -17,7 +17,8 @@ Arch Linux container; built packages land in `packages/` on the host.
   `fcitx5-hazkey-community` (installs under separate names so both can
   coexist on the same system).
 - `packages/` -- build output (`.pkg.tar.zst`), gitignored.
-- `build.sh` -- convenience wrapper around the Docker build pipeline.
+- `build.py` -- builds the package for the variant you choose.
+- `.build/` -- source trees assembled by `build.py`, gitignored.
 
 ## Prerequisites
 
@@ -28,16 +29,32 @@ Arch Linux container; built packages land in `packages/` on the host.
 ## Building a package
 
 ```
-./build.sh hazkey              # build fcitx5-hazkey
-./build.sh community           # build fcitx5-hazkey-community
-./build.sh both                # build both
-./build.sh --rebuild-image community   # also rebuild the Docker image first
+./build.py emacs               # community fork + Emacs client
+./build.py emacs-direct        # the above + fcitx5 Direct Input
+./build.py emacs emacs-direct  # build both
+./build.py hazkey              # original (fcitx5-hazkey)
+./build.py --rebuild-image emacs   # also rebuild the Docker image first
 ```
+
+| Variant | Branches combined | For |
+|:---|:---|:---|
+| `emacs` | `feature/emacs-client` | WSL and others that can't send Muhenkan |
+| `emacs-direct` | `feature/emacs-client` + `direct-input-mode-icon` | native Linux |
+
+The result doesn't depend on what is checked out in `hazkey-community/`, and
+the branches are combined only in the assembled source, so no merge is left in
+the repository.
+
+- `--fetch`: fetch `origin` first.
+- `--dirty`: include uncommitted changes to the checked-out branch.
+
+Both variants use the same package name, so `pacman -U` switches between them.
+`pacman -Q fcitx5-hazkey-community` shows which one is installed.
 
 Resulting packages appear under `packages/`. Install them yourself, e.g.:
 
 ```
-sudo pacman -U packages/fcitx5-hazkey-community-*.pkg.tar.zst
+sudo pacman -U packages/<file name printed by build.py>
 ```
 
 **Rebuild the Docker image after `pacman -Syu` on the host** (`--rebuild-image`

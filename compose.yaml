@@ -37,8 +37,10 @@ services:
     working_dir: /pkgbuild
     environment:
       - PKGDEST=/packages
+      - HAZKEY_PKGVER
     volumes:
       - ./pkg-community:/pkgbuild
       - ./packages:/packages
-      - ./hazkey-community:/hazkey-community-src:ro
+      # build.pyが、組み立てたソース (.build/<構成>) を指定する
+      - ${HAZKEY_COMMUNITY_SRC:-./hazkey-community}:/hazkey-community-src:ro
     tty: true

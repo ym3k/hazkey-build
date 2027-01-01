@@ -1,23 +1,25 @@
 # Adapted from ../pkg/PKGBUILD (the local-dev-build PKGBUILD for the upstream
 # fcitx5-hazkey AUR package) for presire/hazkey-community
 # (https://github.com/presire/hazkey-community), built per docs/build.md.
-# Builds the HAZKEY/hazkey-community/ checkout bind-mounted at
-# /hazkey-community-src (see ../compose.yaml's community-pkgbuild service)
-# instead of downloading a tagged release.
+# Builds the source tree that ../build.py assembles from hazkey-community's
+# branches, bind-mounted at /hazkey-community-src (see ../compose.yaml's
+# community-pkgbuild service), instead of downloading a tagged release.
 #
 # hazkey-community installs under its own names (hazkey-community-server,
 # hazkey-community-settings, addon id "hazkey-community", ...) specifically so
 # it coexists with the upstream fcitx5-hazkey package -- no provides/conflicts
 # needed against it.
 pkgname=fcitx5-hazkey-community
-pkgver=0.2.55_00f948c
+# ../build.pyが、構成名とコミットを含むバージョンを渡す
+pkgver=${HAZKEY_PKGVER:-0.2.55_local}
 pkgrel=1
 pkgdesc="Japanese input method for fcitx5, powered by azooKey engine -- Hazkey Community fork (local dev build)"
 arch=('x86_64')
 url="https://github.com/presire/hazkey-community"
 license=('MIT')
 depends=('fcitx5>=5.0.4' 'qt6-base')
-optdepends=('vulkan-icd-loader: Zenzai Vulkan Backend')
+optdepends=('vulkan-icd-loader: Zenzai Vulkan Backend'
+            'emacs>=29.1: native Emacs client (hazkey.el)')
 makedepends=('cmake' 'ninja' 'swift-language' 'vulkan-headers' 'shaderc' 'spirv-headers' 'git')
 # protobufはシステムパッケージに依存させない: ../Dockerfileが/opt/protobuf-static
 # へ静的ビルド済みのものを用意しており、build()でそれを指すよう変数を渡す。
@@ -53,6 +55,7 @@ build() {
             -DProtobuf_LIBRARY=/opt/protobuf-static/lib/libprotobuf.a \
             -DProtobuf_LITE_LIBRARY=/opt/protobuf-static/lib/libprotobuf-lite.a \
             -DProtobuf_PROTOC_EXECUTABLE=/opt/protobuf-static/bin/protoc \
+            -DENABLE_EMACS=ON \
             ..
     ninja
 }
