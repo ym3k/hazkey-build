@@ -16,8 +16,8 @@
 - `pkg-community/PKGBUILD` -- `hazkey-community/`を`fcitx5-hazkey-community`
   としてパッケージ化する(両方が共存できるよう別名でインストールされる)。
 - `packages/` -- ビルド成果物(`.pkg.tar.zst`)。gitignore対象。
-- `build.py` -- ビルドする構成を選んでパッケージを作るスクリプト。
-- `.build/` -- `build.py`が組み立てたソース。gitignore対象。
+- `build.sh` -- ビルドする構成を選んでパッケージを作るスクリプト。
+- `.build/` -- `build.sh`が組み立てたソース。gitignore対象。
 
 ## 前提条件
 
@@ -28,17 +28,18 @@
 ## パッケージのビルド
 
 ```
-./build.py emacs               # コミュニティ版 + Emacsクライアント
-./build.py emacs-direct        # 上記 + fcitx5のDirect入力
-./build.py emacs emacs-direct  # 両方ビルド
-./build.py hazkey              # 本家版 (fcitx5-hazkey)
-./build.py --rebuild-image emacs   # Dockerイメージも先に作り直す
+./build.sh community               # コミュニティ版
+./build.sh community-emacs         # 上記 + Emacsクライアント
+./build.sh community-emacs-direct  # 上記 + fcitx5のDirect入力
+./build.sh hazkey                  # 本家版 (fcitx5-hazkey)
+./build.sh --rebuild-image community-emacs   # Dockerイメージも先に作り直す
 ```
 
 | 構成 | 合わせるブランチ | 用途 |
 |:---|:---|:---|
-| `emacs` | `feature/emacs-client` | WSLなど、無変換キーを送れない環境 |
-| `emacs-direct` | `feature/emacs-client` + `direct-input-mode-icon` | Linux実機 |
+| `community` | `main` | 追加機能なし |
+| `community-emacs` | `feature/emacs-client` | WSLなど、無変換キーを送れない環境 |
+| `community-emacs-direct` | `feature/emacs-client` + `direct-input-mode-icon` | Linux実機 |
 
 `hazkey-community/`でどのブランチをチェックアウトしていても、結果は同じになる。
 ブランチはビルド用のソースの中だけで合わせるため、リポジトリにマージは残らない。
@@ -46,13 +47,13 @@
 - `--fetch`: 先に`origin`の最新を取得する。
 - `--dirty`: チェックアウト中のブランチの、未コミットの変更も含める。
 
-2つの構成は同じパッケージ名なので、`pacman -U`でそのまま入れ替えられる。
+コミュニティ版の3つの構成は同じパッケージ名なので、`pacman -U`でそのまま入れ替えられる。
 今入っている構成は、`pacman -Q fcitx5-hazkey-community`のバージョンで分かる。
 
 成果物は`packages/`以下に生成される。インストールは自分で行うこと:
 
 ```
-sudo pacman -U packages/<build.pyが表示したファイル名>
+sudo pacman -U packages/<build.shが表示したファイル名>
 ```
 
 **ホストで`pacman -Syu`した後は、Dockerイメージも必ず作り直すこと**
